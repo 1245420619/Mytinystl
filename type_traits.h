@@ -1,75 +1,94 @@
-#ifndef AFE_UNINITIALIZED_H
-#define AFE_UNINITIALIZED_H
-#include"algorithm.h"       //for copy,fill_n
-#include"allocator.h"       //for construct,destroy
-#include "iterator.h"       // iterator_traits
-#include "type_traits.h"    // is_trivially_copy_constructible / true_type / false_type
+#ifndef AFE_TYPE_TRAITS_H
+#define AFE_TYPE_TRAITS_H
 namespace afe{
 
-//----- copy -----
+template <class...>
+using void_t = void;
 
-template <class Intiter, class Fwditer>
-Fwditer unchecked_uninit_copy(Intiter first, Intiter last, Fwditer result, true_type) {
-    return copy(first, last, result);
+//----- integral_constant -----
+
+template <class T, T V>
+struct integral_constant {
+    static constexpr T value = V;
+    using value_type = T;
+    using type = integral_constant;
+    constexpr operator value_type() const noexcept { return value; }
+    constexpr value_type operator()() const noexcept { return value; }
+};
+
+using true_type  = integral_constant<bool, true>;
+using false_type = integral_constant<bool, false>;
+
+//----- remove_reference -----
+
+template <class T>
+struct remove_reference {
+    typedef T type;
+};
+
+template <class T>
+struct remove_reference<T&> {
+    typedef T type;
+};
+
+template <class T>
+struct remove_reference<T&&> {
+    typedef T type;
+};
+
+//----- declval -----（辅助）
+
+template <class T>
+T&& declval() noexcept;
+
+//----- is_constructible -----(查询)
+
+
+template <class T, class Void, class... Args>
+struct is_constructible_impl : false_type {};
+
+template <class T, class... Args>
+struct is_constructible_impl<T, void_t<decltype(::new T(declval<Args>()...))>, Args...> : true_type {};
+
+template <class T, class... Args>
+struct is_constructible : is_constructible_impl<T, void_t<>, Args...> {};
+
+//----- trivially -----（内置）
+
+template <class Tp, class Up>
+struct is_trivially_assignable : public integral_constant<bool, __is_trivially_assignable(Tp, Up)> {};
+
+template <class Tp>
+struct is_trivially_destructible : public integral_constant<bool, __has_trivial_destructor(Tp)> {};
+
+template <class T, class... Args>
+struct is_trivially_constructible : public integral_constant<bool, is_constructible<T, Args...>::value
+       && __is_trivially_constructible(T, Args...)> {};
+
+template <class T>
+struct is_trivially_copy_constructible : public is_trivially_constructible<T, const T&> {};
+
+//----- lvalue_reference -----(左值) 
+
+template <class T,class = void >
+struct __add_lvalue_reference_helper {
+    using type = T;
+};
+
+template <class T>
+struct __add_lvalue_reference_helper<T, void_t<T&> > {
+    using type = T&;
+};
+
+template <class T>
+struct add_lvalue_reference : __add_lvalue_reference_helper<T> {};
+
+template <class T>
+struct is_lvalue_reference : public false_type {};
+
+template <class T>
+struct is_lvalue_reference<T&> : public true_type {};
+
+
 }
-
-template <class Intiter, class Fwditer>
-Fwditer unchecked_uninit_copy(Intiter first, Intiter last, Fwditer result, false_type) {
-    auto cur = result;
-    try {
-        while (first != last) {
-            construct(&*cur, *first);
-            ++first;
-            ++cur;
-        }
-    } catch (...) {
-        for (Fwditer p = result; p != cur; ++p)
-            destroy(&*p);
-        throw;
-    }
-    return cur;
-}
-
-template <class Intiter, class Fwditer>
-Fwditer uninitialized_copy(Intiter first, Intiter last, Fwditer result) {
-    using value_type = typename iterator_traits<Fwditer>::value_type;
-    return unchecked_uninit_copy(
-        first, last, result,
-        is_trivially_copy_constructible<value_type>{});
-}
-
-//----- uninitialized_fill_n -----
-
-template <class Fwditer, class Size, class T>
-Fwditer unchecked_uninit_fill_n(Fwditer first, Size n, const T& value, true_type) {
-    return fill_n(first, n, value);
-}
-
-template <class Fwditer, class Size, class T>
-Fwditer unchecked_uninit_fill_n(Fwditer first, Size n, const T& value, false_type) {
-    auto cur = first;
-    try {
-        while (n > 0) {
-            construct(&*cur, value);
-            --n;
-            ++cur;
-        }
-    } catch (...) {
-        for (Fwditer p = first; p != cur; ++p)
-            destroy(&*p);
-        throw;
-    }
-    return cur;
-}
-
-template <class Fwditer, class Size, class T>
-Fwditer uninitialized_fill_n(Fwditer first, Size n, const T& value) {
-    using value_type = typename iterator_traits<Fwditer>::value_type;
-    return unchecked_uninit_fill_n(
-        first, n, value,
-        is_trivially_copy_constructible<value_type>{});
-}
-
-}
-
 #endif
