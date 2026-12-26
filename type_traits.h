@@ -5,7 +5,7 @@ namespace afe{
 template <class...>
 using void_t = void;
 
-//type true_type false_type
+//----- integral_constant -----
 
 template <class T, T V>
 struct integral_constant {
@@ -19,35 +19,56 @@ struct integral_constant {
 using true_type  = integral_constant<bool, true>;
 using false_type = integral_constant<bool, false>;
 
-//type remove_reference
+//----- remove_reference -----
 
-template<class T>
-struct remove_reference{
+template <class T>
+struct remove_reference {
     typedef T type;
 };
 
-template<class T> 
-struct remove_reference<T&>{
+template <class T>
+struct remove_reference<T&> {
     typedef T type;
 };
 
-template<class T>
-struct remove_reference<T&&>{
+template <class T>
+struct remove_reference<T&&> {
     typedef T type;
 };
 
-//assignable? destructible?
+//----- declval -----（辅助）
 
-template <class _Tp, class _Up>
-struct is_trivially_assignable
-    : public integral_constant<bool, __is_trivially_assignable(_Tp, _Up)> {};
+template <class T>
+T&& declval() noexcept;
 
-template <class _Tp>
-struct is_trivially_destructible
-    : public integral_constant<bool, __has_trivial_destructor(_Tp)> {};
+//----- is_constructible -----(查询)
 
 
-//add_lvalue_reference
+template <class T, class Void, class... Args>
+struct is_constructible_impl : false_type {};
+
+template <class T, class... Args>
+struct is_constructible_impl<T, void_t<decltype(::new T(declval<Args>()...))>, Args...> : true_type {};
+
+template <class T, class... Args>
+struct is_constructible : is_constructible_impl<T, void_t<>, Args...> {};
+
+//----- trivially -----（内置）
+
+template <class Tp, class Up>
+struct is_trivially_assignable : public integral_constant<bool, __is_trivially_assignable(Tp, Up)> {};
+
+template <class Tp>
+struct is_trivially_destructible : public integral_constant<bool, __has_trivial_destructor(Tp)> {};
+
+template <class T, class... Args>
+struct is_trivially_constructible : public integral_constant<bool, is_constructible<T, Args...>::value
+       && __is_trivially_constructible(T, Args...)> {};
+
+template <class T>
+struct is_trivially_copy_constructible : public is_trivially_constructible<T, const T&> {};
+
+//----- lvalue_reference -----(左值) 
 
 template <class T,class = void >
 struct __add_lvalue_reference_helper {
@@ -61,16 +82,6 @@ struct __add_lvalue_reference_helper<T, void_t<T&> > {
 
 template <class T>
 struct add_lvalue_reference : __add_lvalue_reference_helper<T> {};
-
-//copy_assignable?
-
-template<class T>
-struct is_trivially_copy_assignable: is_trivially_assignable<
-          typename add_lvalue_reference<T>::type,
-          typename add_lvalue_reference<const T>::type
-      > {};
-
-//is_lvalue_reference?
 
 template <class T>
 struct is_lvalue_reference : public false_type {};
