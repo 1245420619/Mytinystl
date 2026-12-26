@@ -1,89 +1,91 @@
-#ifndef AFE_ITERATOR_H
-#define AFE_ITERATOR_H
+#ifndef AFE_QUEUE_H
+#define AFE_QUEUE_H
+#include"deque.h"       // queue 默认 Container
+#include"vector.h"      // priority_queue 默认 Container
+#include"functional.h"  // less
+#include"algorithm.h"   // make_heap / push_heap / pop_heap
 namespace afe{
 
-#ifdef __PTRDIFF_TYPE__
-typedef __PTRDIFF_TYPE__ ptrdiff_t;
-#else
-#include <cstddef>
-typedef std::ptrdiff_t ptrdiff_t;
-#endif
+template <class T, class Container = deque<T> >
+class queue {
+public:
+    typedef typename Container::value_type          value_type;
+    typedef typename Container::size_type           size_type;
+    typedef typename Container::reference           reference;
+    typedef typename Container::const_reference     const_reference;
 
-struct input_iterator_tag {};
-struct output_iterator_tag {};
-struct forward_iterator_tag : public input_iterator_tag {};
-struct bidirectional_iterator_tag : public forward_iterator_tag {};
-struct random_access_iterator_tag : public bidirectional_iterator_tag {};
+    //容量
+    bool empty() const              { return c.empty(); }
+    size_type size() const          { return c.size(); }
 
-template <class Category, class T,
-          class Distance  = ptrdiff_t,
-          class Pointer   = T*,
-          class Reference = T&>
-struct iterator {
-    typedef Category   iterator_category;
-    typedef T          value_type;
-    typedef Distance   difference_type;
-    typedef Pointer    pointer;
-    typedef Reference  reference;
+    //访问
+    reference front()               { return c.front(); }
+    const_reference front() const   { return c.front(); } 
+    reference back()                { return c.back(); }
+    const_reference back()  const   { return c.back(); } 
+    
+    //修改
+    void push(const T& x)           { c.push_back(x); }
+    void pop()                      { c.pop_front(); }
+
+    //比较
+    friend bool operator==(const queue& x,const queue& y)
+        { return x.c==y.c; }
+    friend bool operator<(const queue& x,const queue& y)
+        { return x.c<y.c; }
+
+protected:
+    Container c;
+
 };
 
-//iterator_traits
+template <class T,
+          class Container = vector<T>,
+          class Compare   = less<typename Container::value_type> >
+class priority_queue {
+public:
+    typedef typename Container::value_type          value_type;
+    typedef typename Container::size_type           size_type;
+    typedef typename Container::reference           reference;
+    typedef typename Container::const_reference     const_reference;
 
-template <class Iterator>
-struct iterator_traits {
-    typedef typename Iterator::iterator_category    iterator_category;
-    typedef typename Iterator::value_type           value_type;
-    typedef typename Iterator::difference_type      difference_type;
-    typedef typename Iterator::pointer              pointer;
-    typedef typename Iterator::reference            reference;  
-};
+    //构造
+    priority_queue() : c(), comp() {}
+    explicit priority_queue(const Compare& x) : c(), comp(x) {}
 
-template <class T>
-struct iterator_traits<T*> {
-    typedef random_access_iterator_tag              iterator_category;
-    typedef T                                       value_type;  
-    typedef ptrdiff_t                               difference_type;
-    typedef T*                                      pointer;
-    typedef T&                                      reference;
-};
-
-template <class T>
-struct iterator_traits<const T*> {
-    typedef random_access_iterator_tag              iterator_category;
-    typedef T                                       value_type;
-    typedef ptrdiff_t                               difference_type;
-    typedef const T*                                pointer;
-    typedef const T&                                reference;
-};
-
-template <class Iterator>
-typename iterator_traits<Iterator>::iterator_category
-iterator_category(const Iterator&) {
-    typedef typename iterator_traits<Iterator>::iterator_category Category;
-    return Category();
-}
-
-template <class Iterator>
-typename iterator_traits<Iterator>::value_type*
-value_type(const Iterator&) {
-    return static_cast<typename iterator_traits<Iterator>::value_type*>(0);
-}
-
-template <class Iterator>
-typename iterator_traits<Iterator>::difference_type*
-difference_type(const Iterator&) {
-    return static_cast<typename iterator_traits<Iterator>::difference_type*>(0);
-}
-
-template <class InputIterator>
-inline ptrdiff_t distance(InputIterator first, InputIterator last) {
-    ptrdiff_t n = 0;
-    while (first != last) {
-        ++first;
-        ++n;
+    template <class Inputiter>
+    priority_queue(Inputiter first, Inputiter last, const Compare& x) : c(first, last), comp(x) {
+        make_heap(c.begin(), c.end(), comp);
     }
-    return n;
-}
+
+    template <class Inputiter>
+    priority_queue(Inputiter first, Inputiter last) : c(first, last), comp() {
+        make_heap(c.begin(), c.end(), comp);
+    }
+
+    //容量
+    bool empty() const          { return c.empty(); }
+    size_type size() const      { return c.size(); }
+
+    //访问
+    const_reference top() const { return c.front(); } 
+
+    //修改
+    void push(const value_type& x) {
+        c.push_back(x);
+        push_heap(c.begin(), c.end(), comp);
+    }
+
+    void pop() {
+        pop_heap(c.begin(), c.end(), comp);
+        c.pop_back();
+    }
+
+protected:
+    Container c;
+    Compare comp;
+    
+};
 
 }
 #endif
