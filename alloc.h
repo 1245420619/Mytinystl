@@ -1,12 +1,10 @@
 #ifndef AFE_ALLOC_H
 #define AFE_ALLOC_H
-#include"allocator.h"
-namespace afe{
+#include"allocator.h"   // allocate...
+namespace afe {
 
-//declaration
-
-template<class T>
-class simple_alloc{
+template <class T>
+class simple_alloc {
 public:
     typedef T            value_type;
     typedef T*           pointer;
@@ -25,27 +23,29 @@ public:
 
 };
 
-//realize
+//实现
 
-template<class T>
-T* simple_alloc<T>::allocate(void){ 
-    return (T*) allocator<T>::allocate(sizeof (T)); 
+template <class T>
+typename simple_alloc<T>::pointer
+simple_alloc<T>::allocate(void) {
+    return allocator<T>::allocate(1);
 }
 
-template<class T>
-T* simple_alloc<T>::allocate(size_t n){ 
-    return 0 == n ? 0 : (T*) allocator<T>::allocate(n * sizeof (T)); 
+template <class T>
+typename simple_alloc<T>::pointer
+simple_alloc<T>::allocate(size_type n) {
+    return 0 == n ? 0 : allocator<T>::allocate(n);
 }
 
-template<class T>
-void simple_alloc<T>::deallocate(T *p, size_t n){ 
+template <class T>
+void simple_alloc<T>::deallocate(pointer p, size_type n) {
     if (0 != n)
-        allocator<T>::deallocate(p, n * sizeof (T)); 
+        allocator<T>::deallocate(p, n);
 }
 
-template<class T>
-void simple_alloc<T>::deallocate(T *p){ 
-    allocator<T>::deallocate(p, sizeof (T)); 
+template <class T>
+void simple_alloc<T>::deallocate(pointer p) {
+    allocator<T>::deallocate(p, 1);
 }
 
 }
