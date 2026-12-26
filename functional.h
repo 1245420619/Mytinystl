@@ -24,6 +24,7 @@ struct equal_to : public binary_function<T, T, bool> {
     bool operator()(const T& x, const T& y) const { return x == y; }
 };
 
+
 template <class T>
 struct plus : public binary_function<T, T, T> {
     T operator()(const T& x, const T& y) const { return x + y; }
@@ -32,6 +33,20 @@ struct plus : public binary_function<T, T, T> {
 template <class T>
 struct minus : public binary_function<T, T, T> {
     T operator()(const T& x, const T& y) const { return x - y; }
+};
+
+
+template <class T>
+struct identity {
+    const T& operator()(const T& x) const { return x; }
+};
+
+template <class Pair>
+struct select1st {
+    typedef typename Pair::first_type result_type;
+    const typename Pair::first_type& operator()(const Pair& p) const {
+        return p.first;
+    }
 };
 
 } 
